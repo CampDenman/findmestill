@@ -31,5 +31,6 @@ jobs:
           tar -tzf dist/source.tar.gz > /tmp/findmestill-sources.txt
           grep -Fx findmestill/public/spec/discovery-v0.1.md /tmp/findmestill-sources.txt
           grep -Fx findmestill/public/fixtures/discovery-v0.1.json /tmp/findmestill-sources.txt
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)
         env:
           EXPECTED_REVISION: ${{ forgejo.sha }}
