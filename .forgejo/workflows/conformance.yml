@@ -1,0 +1,35 @@
+name: FindMeStill conformance
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify signed discovery and release
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'estate-burst-findmestill-check' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ forgejo.sha }}
+          persist-credentials: false
+      - uses: https://data.forgejo.org/actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24.15.0"
+          package-manager-cache: false
+      - name: Locked dependency install
+        run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - name: Signed vectors and HTTPS interoperability
+        run: npm test
+      - name: Production build
+        env:
+          FINDMESTILL_REVISION: ${{ forgejo.sha }}
+        run: npm run build
+      - name: Exact production output
+        run: |
+          node -e 'const fs=require("node:fs"); const release=JSON.parse(fs.readFileSync("dist/release.json")); if(release.revision !== process.env.EXPECTED_REVISION) process.exit(1)'
+          tar -tzf dist/source.tar.gz > /tmp/findmestill-sources.txt
+          grep -Fx findmestill/public/spec/discovery-v0.1.md /tmp/findmestill-sources.txt
+          grep -Fx findmestill/public/fixtures/discovery-v0.1.json /tmp/findmestill-sources.txt
+        env:
+          EXPECTED_REVISION: ${{ forgejo.sha }}
