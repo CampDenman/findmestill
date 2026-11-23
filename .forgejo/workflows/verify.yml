@@ -2,6 +2,7 @@ name: FindMeStill CI
 on:
   push:
     branches-ignore: [main]
+    tags: ["**"]
   pull_request:
 permissions:
   contents: read
