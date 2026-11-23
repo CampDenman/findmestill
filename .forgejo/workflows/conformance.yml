@@ -1,12 +1,16 @@
 name: FindMeStill conformance
 on:
   workflow_call:
+    inputs:
+      worker:
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
   verify:
     name: Verify signed discovery and release
-    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'estate-burst-findmestill-check' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.worker }}
     timeout-minutes: 10
     steps:
       - uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

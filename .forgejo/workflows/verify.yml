@@ -1,6 +1,7 @@
 name: FindMeStill CI
 on:
   push:
+    branches-ignore: [main]
   pull_request:
 permissions:
   contents: read
@@ -8,4 +9,6 @@ jobs:
   conformance:
     name: Build and discovery conformance
     uses: ./.forgejo/workflows/conformance.yml
+    with:
+      worker: ubuntu-latest
     secrets: {}
