@@ -10,6 +10,4 @@ jobs:
   conformance:
     name: Build and discovery conformance
     uses: ./.forgejo/workflows/conformance.yml
-    with:
-      worker: ubuntu-latest
     secrets: {}
