@@ -39,12 +39,9 @@ const contactPageCsp = "default-src 'none'; style-src 'unsafe-inline'; base-uri 
 const assetCsp = "default-src 'none'; frame-ancestors 'none'";
 const healthBody = Buffer.from('{"ok":true}\n');
 
-function isWithinRoot(candidate, root) {
-  return candidate === root || candidate.startsWith(root.endsWith(sep) ? root : root + sep);
-}
-
 export function createSite(root, tls) {
   const resolvedRoot = resolve(root);
+  const rootPrefix = resolvedRoot.endsWith(sep) ? resolvedRoot : resolvedRoot + sep;
 
   const handle = async (request, response) => {
     response.setHeader("X-Content-Type-Options", "nosniff");
@@ -97,7 +94,7 @@ export function createSite(root, tls) {
     }
 
     const target = resolve(resolvedRoot, "." + pathname);
-    if (!isWithinRoot(target, resolvedRoot)) {
+    if (!target.startsWith(rootPrefix)) {
       response.setHeader("Content-Security-Policy", assetCsp);
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
       response.writeHead(404).end();
@@ -110,7 +107,8 @@ export function createSite(root, tls) {
         realpath(resolvedRoot).catch(() => resolvedRoot),
         realpath(target),
       ]);
-      if (!isWithinRoot(realTarget, realRoot)) {
+      const realRootPrefix = realRoot.endsWith(sep) ? realRoot : realRoot + sep;
+      if (!realTarget.startsWith(realRootPrefix)) {
         response.setHeader("Content-Security-Policy", assetCsp);
         response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
         response.writeHead(404).end();
