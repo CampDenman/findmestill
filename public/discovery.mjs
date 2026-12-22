@@ -59,7 +59,7 @@ async function sha256(text) {
 }
 
 function validateClock(now) {
-  need(Number.isSafeInteger(now) && now >= 0, "invalid_clock");
+  need(Number.isSafeInteger(now) && now >= 1, "invalid_clock");
   return now;
 }
 

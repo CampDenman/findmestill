@@ -17,19 +17,19 @@
       "default": "./public/discovery.mjs"
     },
     "./discovery": {
-      "types": "./types/index.d.ts",
+      "types": "./types/discovery.d.ts",
       "default": "./public/discovery.mjs"
     },
     "./contact-book": {
-      "types": "./types/index.d.ts",
+      "types": "./types/contact-book.d.ts",
       "default": "./public/contact-book.mjs"
     },
     "./publish-page": {
-      "types": "./types/index.d.ts",
+      "types": "./types/publish-page.d.ts",
       "default": "./public/publish-page.mjs"
     },
     "./server": {
-      "types": "./types/index.d.ts",
+      "types": "./types/server.d.ts",
       "default": "./server.mjs"
     }
   },
@@ -38,7 +38,6 @@
     "README.md",
     "SECURITY.md",
     "CHANGELOG.md",
-    "build.mjs",
     "client.mjs",
     "server.mjs",
     "service-worker.js",

@@ -3,7 +3,8 @@
 
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { readFile, realpath } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { open, realpath } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -44,7 +45,6 @@ function isWithinRoot(candidate, root) {
 
 export function createSite(root, tls) {
   const resolvedRoot = resolve(root);
-  const realRootPromise = realpath(resolvedRoot).catch(() => resolvedRoot);
 
   const handle = async (request, response) => {
     response.setHeader("X-Content-Type-Options", "nosniff");
@@ -68,6 +68,10 @@ export function createSite(root, tls) {
       return;
     }
 
+    const queryIdx = rawUrl.indexOf("?");
+    const rawPath = queryIdx === -1 ? rawUrl : rawUrl.slice(0, queryIdx);
+    const hasQuery = queryIdx !== -1;
+
     if (rawUrl === "/healthz") {
       response.setHeader("Content-Security-Policy", assetCsp);
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
@@ -78,11 +82,14 @@ export function createSite(root, tls) {
       return;
     }
 
-    const isContactPage = rawUrl === "/fms";
-    const pathname = isContactPage ? "/fms/index.html" : rawUrl === "/" ? "/index.html" : rawUrl;
-    const isCard = pathname === "/fms/card.json" || (cardRoute.test(pathname) && !pathname.includes(".."));
+    // Allow harmless query parameters on HTML entry pages (`/?utm_source=...`, `/fms?...`),
+    // while keeping strict exact-path matching on static assets and signed card JSON.
+    const isContactPage = rawPath === "/fms";
+    const isHomePage = rawPath === "/";
+    const pathname = isContactPage ? "/fms/index.html" : isHomePage ? "/index.html" : rawUrl;
+    const isCard = !hasQuery && (pathname === "/fms/card.json" || (cardRoute.test(pathname) && !pathname.includes("..")));
 
-    if (!isContactPage && !isCard && !staticFiles.has(pathname)) {
+    if (!isContactPage && !isHomePage && !isCard && !staticFiles.has(pathname)) {
       response.setHeader("Content-Security-Policy", assetCsp);
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
       response.writeHead(404).end();
@@ -97,15 +104,28 @@ export function createSite(root, tls) {
       return;
     }
 
+    let fileHandle;
     try {
-      const [realRoot, realTarget] = await Promise.all([realRootPromise, realpath(target)]);
+      const [realRoot, realTarget] = await Promise.all([
+        realpath(resolvedRoot).catch(() => resolvedRoot),
+        realpath(target),
+      ]);
       if (!isWithinRoot(realTarget, realRoot)) {
         response.setHeader("Content-Security-Policy", assetCsp);
         response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
         response.writeHead(404).end();
         return;
       }
-      const body = await readFile(realTarget);
+      const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+      fileHandle = await open(realTarget, openFlags);
+      const info = await fileHandle.stat();
+      if (!info.isFile()) {
+        response.setHeader("Content-Security-Policy", assetCsp);
+        response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+        response.writeHead(404).end();
+        return;
+      }
+      const body = request.method === "HEAD" ? Buffer.alloc(0) : await fileHandle.readFile();
       if (isContactPage) {
         response.setHeader("Content-Security-Policy", contactPageCsp);
         response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
@@ -123,13 +143,15 @@ export function createSite(root, tls) {
       }
       response.writeHead(200, {
         "Content-Type": contentTypes[extname(pathname)] ?? contentTypes[".txt"],
-        "Content-Length": body.length,
+        "Content-Length": info.size,
       }).end(request.method === "HEAD" ? "" : body);
     } catch (error) {
       response.setHeader("Content-Security-Policy", assetCsp);
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
       const notFound = error.code === "ENOENT" || error.code === "EISDIR" || error.code === "ENOTDIR" || error.code === "ELOOP";
       response.writeHead(notFound ? 404 : 500).end();
+    } finally {
+      await fileHandle?.close().catch(() => {});
     }
   };
 

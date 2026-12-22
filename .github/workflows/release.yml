@@ -32,6 +32,17 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} does not match package.json version v${version}"
             exit 1
           fi
+      - name: Enforce zero npm dependencies
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+            for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+              if (pkg[field] && Object.keys(pkg[field]).length > 0) throw new Error(`Unexpected ${field}`);
+            }
+            if (Object.keys(lock.packages ?? {}).some((k) => k !== "")) throw new Error("Non-empty lockfile");
+          '
       - name: Test and build pinned release
         env:
           FINDMESTILL_REVISION: ${{ github.sha }}
@@ -39,14 +50,15 @@ jobs:
           npm ci --offline --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
-      - name: Package attested release tarballs
+      - name: Package deterministic attested release tarballs
         run: |
           version=$(node -p 'require("./package.json").version')
           mkdir -p release-assets
           cp dist/source.tar.gz "release-assets/findmestill-${version}-source.tar.gz"
-          tar -czf "release-assets/findmestill-${version}-site-dist.tar.gz" -C dist .
+          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -cf - -C dist . \
+            | gzip -n > "release-assets/findmestill-${version}-site-dist.tar.gz"
           npm pack --pack-destination release-assets
-          (cd release-assets && sha256sum *.tar.gz *.tgz > SHA256SUMS.txt)
+          (cd release-assets && LC_ALL=C sha256sum *.tar.gz *.tgz > SHA256SUMS.txt)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |

@@ -35,6 +35,4 @@ generator, and hardened reference PWA/server.
 - **Browser verifier improvements**: per-contact removal with Web Locks
   serialization, one-click recovery code copy, and fault-tolerant contact-book
   export that skips corrupt local storage entries rather than failing backup.
-- **Release engineering**: GitHub Actions CI, CodeQL, TruffleHog, deterministic
-  tarball/checksum builds with SLSA build-provenance attestations, and native
-  integration with [Freeholder](https://github.com/CampDenman/freeholder).
+- **Release engineering**: GitHub Actions CI, zero-dependency lockfile enforcement, CodeQL, deterministic reproducible tarball/checksum builds with SLSA build-provenance attestations, and native integration with [Freeholder](https://github.com/CampDenman/freeholder).

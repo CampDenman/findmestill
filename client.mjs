@@ -30,7 +30,7 @@ const USAGE = [
   "  findmestill inspect DOCUMENT.json [CONTACT_ID] [UTC_SECONDS]",
   "  findmestill publish-page PAGE_URL CONTACT_ID DOCUMENT.json [PUBLIC_NAME]",
   "  findmestill resolve 'https://host/path#fms1-ID'",
-  "  findmestill refresh SAVED_CARD.json",
+  "  findmestill refresh SAVED_CARD.json [NEW_LOCATOR]",
   "  findmestill --help | --version",
 ].join("\n");
 
@@ -73,7 +73,13 @@ async function issue([rootPath, primary, duration, priorPath, ...backups]) {
   if (backups.length > 2 || new Set([primary, ...backups]).size !== backups.length + 1) {
     throw new Error("Supply up to two backup locators distinct from primary and from each other");
   }
-  const privateKey = createPrivateKey(await readFile(rootPath));
+  const pemBytes = await readFile(rootPath);
+  let privateKey;
+  try {
+    privateKey = createPrivateKey(pemBytes);
+  } finally {
+    pemBytes.fill(0);
+  }
   if (privateKey.asymmetricKeyType !== "ed25519") throw new Error("Expected an Ed25519 root key");
   const { x } = createPublicKey(privateKey).export({ format: "jwk" });
   const id = `fms1-${hash(JSON.stringify({ crv: "Ed25519", kty: "OKP", x }))}`;
@@ -161,12 +167,13 @@ try {
   } else if (command === "resolve" && args.length === 1) {
     const { id, locator } = parseContactLink(args[0]);
     output(await resolveContact({ id, locator }));
-  } else if (command === "refresh" && args.length === 1) {
+  } else if (command === "refresh" && (args.length === 1 || args.length === 2)) {
     const saved = await readDocument(args[0]);
     if (!saved || typeof saved !== "object" || Array.isArray(saved) || typeof saved.id !== "string" || typeof saved.jws !== "string") {
       throw new Error("Expected a saved card object containing { id, jws } (as returned by resolve/refresh)");
     }
-    const { card, confirmed } = await checkContact({ id: saved.id, pin: saved.jws });
+    const locator = args[1] === undefined ? undefined : validateLocator(args[1]);
+    const { card, confirmed } = await checkContact({ id: saved.id, pin: saved.jws, locator });
     if (!confirmed) console.error("Using the saved card. No host confirmed its revision.");
     output(card);
   } else {

@@ -84,6 +84,16 @@ async function render() {
     try {
       card = await verifyCard(localStorage.getItem(prefix + id), id);
     } catch {
+      const broken = document.createElement("li");
+      const note = document.createElement("p");
+      note.textContent = `Unreadable saved entry (${id}). Remove it or re-verify from a trusted introduction.`;
+      const removeBroken = document.createElement("button");
+      removeBroken.type = "button";
+      removeBroken.className = "secondary";
+      removeBroken.textContent = "Remove";
+      removeBroken.addEventListener("click", () => act(removeBroken, () => removeContact(id), "Removing unreadable entry…"));
+      broken.append(note, removeBroken);
+      items.push(broken);
       continue;
     }
     const item = document.createElement("li");
@@ -314,7 +324,8 @@ if (copyCode) {
   copyCode.onclick = async () => {
     if (!bookCode.value) return;
     try {
-      await navigator.clipboard?.writeText(bookCode.value);
+      if (typeof navigator.clipboard?.writeText !== "function") throw new Error("clipboard_unavailable");
+      await navigator.clipboard.writeText(bookCode.value);
       status.textContent = "Recovery code copied. Store it separately from the backup file.";
     } catch {
       bookCode.select();

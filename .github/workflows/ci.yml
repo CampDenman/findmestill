@@ -72,8 +72,23 @@ jobs:
           grep -Fx findmestill/public/fixtures/discovery-v0.1.json /tmp/findmestill-sources.txt
           grep -Fx findmestill/types/index.d.ts /tmp/findmestill-sources.txt
           (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)
-      - name: Verify package tarball contents
-        run: npm pack --dry-run
+      - name: Verify package tarball contents and subpath exports
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const out = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json"], { encoding: "utf8" }));
+            const files = new Set(out[0].files.map((f) => f.path));
+            for (const required of [
+              "LICENSE", "README.md", "SECURITY.md", "CHANGELOG.md",
+              "client.mjs", "server.mjs", "service-worker.js",
+              "public/discovery.mjs", "public/contact-book.mjs", "public/publish-page.mjs",
+              "types/index.d.ts", "types/discovery.d.ts", "types/contact-book.d.ts",
+              "types/publish-page.d.ts", "types/server.d.ts",
+            ]) {
+              if (!files.has(required)) throw new Error(`Missing required package file: ${required}`);
+            }
+            if (files.has("build.mjs")) throw new Error("build.mjs should not ship inside the npm package");
+          '
 
   codeql:
     name: CodeQL

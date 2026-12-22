@@ -43,6 +43,14 @@ test("server sets strict security headers, /healthz, and 405 on unsupported meth
   assert.equal(home.headers.get("cross-origin-resource-policy"), "same-origin");
   assert.match(home.headers.get("content-security-policy"), /frame-ancestors 'none'/);
 
+  // Shared links with harmless tracking query strings still serve the HTML app.
+  const homeWithQuery = await fetch(origin + "/?utm_source=announcement");
+  assert.equal(homeWithQuery.status, 200);
+
+  // Static assets still reject query strings.
+  const cardWithQuery = await fetch(origin + "/cards/desk.json?cachebust=1");
+  assert.equal(cardWithQuery.status, 404);
+
   const card = await fetch(origin + "/cards/desk.json");
   assert.equal(card.status, 200);
   assert.equal(card.headers.get("access-control-allow-origin"), "*");
