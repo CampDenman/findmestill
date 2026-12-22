@@ -59,7 +59,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/FreeholderApp/findmestill.git"
+    "url": "https://github.com/CampDenman/findmestill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CampDenman/findmestill/issues"
   },
   "homepage": "https://findmestill.org"
 }
