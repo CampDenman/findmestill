@@ -37,3 +37,23 @@ test("independent Python AES-GCM fixture opens with the published bytes and reco
   const vector = JSON.parse(await readFile(new URL("../public/fixtures/contact-book-v1.json", import.meta.url)));
   assert.deepEqual(await importBook(Buffer.from(vector.base64, "base64"), vector.code, v.now), records);
 });
+
+test("rejects non-canonical recovery codes and UTF-8 BOM payloads inside encrypted books", async () => {
+  const { file, code } = await exportBook(records, v.now);
+  // Flip trailing base64url padding bits (43rd char not in [AEIMQUYcgkosw048]).
+  await assert.rejects(importBook(file, code.slice(0, -1) + "B", v.now), { code: "invalid_code" });
+
+  // Encrypt a UTF-8 BOM-prefixed JSON payload with a valid key and confirm strict rejection.
+  const raw = new Uint8Array(32).fill(7);
+  const validCode = "fmsbook1-" + Buffer.from(raw).toString("base64url");
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const magic = new TextEncoder().encode("findmestill.contact-book.v1\n");
+  const iv = new Uint8Array(12).fill(9);
+  const bomPayload = new TextEncoder().encode("\uFEFF" + JSON.stringify(records));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: magic }, key, bomPayload));
+  const framed = new Uint8Array(magic.length + iv.length + encrypted.length);
+  framed.set(magic);
+  framed.set(iv, magic.length);
+  framed.set(encrypted, magic.length + iv.length);
+  await assert.rejects(importBook(framed, validCode, v.now), { code: "invalid_book" });
+});

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { readCardDocument, validateContactId, validateLocator } from "./discovery.mjs";
+import { parseContactLink, readCardDocument, validateLocator } from "./discovery.mjs";
 import { publishPage } from "./publish-page.mjs";
 
 const form = document.querySelector("#publish-form");
@@ -26,9 +26,7 @@ form.onsubmit = async event => {
   html = undefined;
   status.textContent = "Checking the signed contact…";
   try {
-    const [locator, id, extra] = document.querySelector("#my-card").value.trim().split("#");
-    if (extra !== undefined) throw Error();
-    validateContactId(id);
+    const { id, locator } = parseContactLink(document.querySelector("#my-card").value);
     const page = validateLocator(document.querySelector("#my-page").value.trim());
     const label = document.querySelector("#public-name").value.trim();
     const pin = localStorage.getItem("findmestill/discovery-v0.1/" + id) ?? undefined;
@@ -39,8 +37,12 @@ form.onsubmit = async event => {
     result.hidden = false;
     status.textContent = "Ready to publish on your website.";
   } catch {
-    if (generation === edit) status.textContent = "Check your signed card link and public page URL. The page needs a separate address from the signed card.";
-  } finally { submit.disabled = false; }
+    if (generation === edit) {
+      status.textContent = "Check your signed card link and public page URL. The page needs a separate address from the signed card.";
+    }
+  } finally {
+    submit.disabled = false;
+  }
 };
 text.onfocus = () => text.select();
 document.querySelector("#download-page").onclick = () => {

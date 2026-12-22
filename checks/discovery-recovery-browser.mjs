@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createSite } from "../server.mjs";
 
-const { chromium } = await import(process.env.FMS_PLAYWRIGHT_MODULE ?? "playwright");
+const playwright = await import(process.env.FMS_PLAYWRIGHT_MODULE ?? "playwright");
+const chromium = playwright.chromium ?? playwright.default?.chromium;
 const work = await mkdtemp(join(tmpdir(), "findmestill-recovery-browser-"));
 const site = join(work, "dist");
 const servers = [];

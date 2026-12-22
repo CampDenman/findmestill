@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Conformance, tests, and deterministic build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24.15.0"
+          package-manager-cache: false
+      - name: Enforce zero npm dependencies
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+            for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+              if (pkg[field] && Object.keys(pkg[field]).length > 0) {
+                throw new Error(`Unexpected ${field} in zero-dependency package.json`);
+              }
+            }
+            if (pkg.version !== lock.version || lock.packages?.[""]?.version !== pkg.version) {
+              throw new Error("package.json and package-lock.json versions must match");
+            }
+            if (Object.keys(lock.packages ?? {}).some((k) => k !== "")) {
+              throw new Error("package-lock.json must contain zero third-party packages");
+            }
+          '
+      - name: Locked offline install
+        run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - name: Signed conformance vectors, CLI, server, and HTTPS interop tests
+        run: npm test
+      - name: Production build (pinned revision)
+        env:
+          FINDMESTILL_REVISION: ${{ github.sha }}
+        run: npm run build
+      - name: Verify release manifest, source archive, and integrity
+        env:
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const release = JSON.parse(fs.readFileSync("dist/release.json", "utf8"));
+            if (release.revision !== process.env.EXPECTED_REVISION) {
+              throw new Error(`Revision mismatch: ${release.revision}`);
+            }
+            if (release.discovery !== "0.1") {
+              throw new Error(`Unexpected discovery profile: ${release.discovery}`);
+            }
+          '
+          tar -tzf dist/source.tar.gz > /tmp/findmestill-sources.txt
+          grep -Fx findmestill/public/spec/discovery-v0.1.md /tmp/findmestill-sources.txt
+          grep -Fx findmestill/public/fixtures/discovery-v0.1.json /tmp/findmestill-sources.txt
+          grep -Fx findmestill/types/index.d.ts /tmp/findmestill-sources.txt
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)
+      - name: Verify package tarball contents
+        run: npm pack --dry-run
+
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4

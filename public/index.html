@@ -83,7 +83,10 @@
           <div id="export-code" hidden>
             <label for="book-code">Recovery code for this download</label>
             <input id="book-code" readonly autocomplete="off" spellcheck="false">
-            <button class="secondary" id="hide-code" type="button">Hide code</button>
+            <div class="actions">
+              <button class="secondary" id="copy-code" type="button">Copy code</button>
+              <button class="secondary" id="hide-code" type="button">Hide code</button>
+            </div>
           </div>
           <form id="restore-book">
             <label for="book-file">Contact book file</label>

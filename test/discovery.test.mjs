@@ -2,7 +2,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { readCardDocument, selectCard, validateLocator, verifyCard } from "../public/discovery.mjs";
+import {
+  checkContact,
+  encodeBase64Url,
+  parseContactLink,
+  readCardDocument,
+  selectCard,
+  validateLocator,
+  verifyCard,
+} from "../public/discovery.mjs";
 
 const fixture = JSON.parse(await readFile(new URL("../public/fixtures/discovery-v0.1.json", import.meta.url)));
 const id = fixture.contactId;
@@ -85,4 +93,23 @@ test("card reads enforce streaming size, content type and no redirect or credent
   await assert.rejects(readCardDocument(fixture.primary, () => new Response("x".repeat(262145), {
     headers: { "Content-Type": "application/json" },
   })), { code: "document_too_large" });
+  await assert.rejects(readCardDocument(fixture.primary, () => new Response("{}", {
+    headers: { "Content-Type": "application/json", "Content-Length": "262145" },
+  })), { code: "document_too_large" });
+  await assert.rejects(readCardDocument(fixture.primary, () => new Response("{not-json", {
+    headers: { "Content-Type": "application/json" },
+  })), { code: "invalid_card" });
+});
+
+test("parseContactLink, invalid clocks, and large base64url buffers fail or encode cleanly", async () => {
+  assert.deepEqual(parseContactLink(`  ${fixture.primary}#${id}  `), { id, locator: fixture.primary });
+  for (const bad of ["", fixture.primary, `${fixture.primary}#${id}#extra`, `http://example.com/#${id}`]) {
+    assert.throws(() => parseContactLink(bad));
+  }
+  await assert.rejects(selectCard(id, [], { now: -1 }), { code: "invalid_clock" });
+  await assert.rejects(checkContact({ id, locator: fixture.primary, now: Number.NaN, fetcher: async () => new Response("[]") }), {
+    code: "invalid_clock",
+  });
+  const large = new Uint8Array(100_000).fill(0x5a);
+  assert.equal(encodeBase64Url(large).length, Math.ceil((large.length * 4) / 3));
 });

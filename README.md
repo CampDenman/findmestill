@@ -1,80 +1,125 @@
 # FindMeStill
 
-FindMeStill is an open protocol for portable contact addresses. Discovery v0.1 lets an independent client verify a signed contact card, save the identity, and resolve a signed move through a previously known backup.
+**An open, zero-dependency protocol for portable, cryptographically signed contact addresses.**
 
-- [Discovery draft](public/spec/discovery-v0.1.md)
-- [Signed conformance vectors](public/fixtures/discovery-v0.1.json)
-- [Compatibility evidence](public/interop.json)
+Save a contact once and keep them even if they lose their domain, switch hosting
+providers, or replace their device. A FindMeStill contact ID (`fms1-...`) is
+derived directly from an offline Ed25519 root key (RFC 7638 JWK thumbprint). The
+owner publishes signed revisions — including domain moves — to their primary
+host and up to two independent backups. Verifiers enforce monotonic chains,
+detect signed forks against saved pins, and never require a central directory.
 
-## Run the reference site
+- **Protocol site & whitepaper:** [findmestill.org](https://findmestill.org)
+- **Live reference verifier:** [findmestill.com](https://findmestill.com)
+- **Specifications:**
+  - [Discovery v0.1](public/spec/discovery-v0.1.md)
+  - [Encrypted Contact Book v1](public/spec/contact-book-v1.md)
+  - [Searchable Contact Page](public/spec/searchable-page.md)
+- **Conformance vectors:** [discovery-v0.1.json](public/fixtures/discovery-v0.1.json) · [discovery-predecessor-v0.1.json](public/fixtures/discovery-predecessor-v0.1.json) · [contact-book-v1.json](public/fixtures/contact-book-v1.json) · [interop.json](public/interop.json)
+- **Native integration:** Ships built into [Freeholder](https://github.com/CampDenman/freeholder) (`v1.1.1+`) for business desk pinning, signed discovery publication, per-staff grants, and CRM/booking linkage.
+- **License:** [Apache-2.0](LICENSE) · **Zero npm runtime or build dependencies.**
 
-Use Node.js 24, Python 3 and OpenSSL 3. The reference server and client have no npm dependencies.
+---
+
+## Quickstart
+
+### Run the reference PWA & server locally
+
+Requires **Node.js 24+**, **Python 3**, and **OpenSSL 3** (for local TLS
+conformance tests):
 
 ```sh
-npm ci
+npm ci --offline --ignore-scripts
 npm test
 npm run build
 npm start
 ```
 
-Open <http://127.0.0.1:8080> and select **Try a sample move**. To test saving and refreshing with real contact data, paste a canonical HTTPS card URL whose fragment is its FindMeStill ID. Use conforming card hosts with public browser CORS headers. The browser contact verifier stores public signed records locally for use after a reload. To open a contact in the app, put its URL-encoded share link in the app URL fragment as `/#contact=ENCODED_LINK`. The app fills the field for review without making a network request. Browsers with native QR detection can also read an image or camera snapshot. The text field remains available for pasted and keyboard-entered links.
+Open <http://127.0.0.1:8080> and select **Try a sample move**, or check
+<http://127.0.0.1:8080/healthz>.
 
-After verifying a contact, select **Share contact link** to copy its current locator and stable ID. When the old hosts are unavailable, paste a fresh introduction for the same ID and choose **Verify and save**. The client checks continuity against your saved signature and reports whether a host confirmed the selected revision.
+### Issue, inspect, publish, and resolve a contact card (CLI)
 
-Use the browser’s install or add-to-home-screen action where available. Open the app online once to cache its public shell. You can then reopen it offline and view saved public contact records with their expiry. The app checks the recorded addresses when the browser reconnects. Saved records are local to this browser profile and origin. Clearing site data removes them. The app does not import or store private keys, and the service worker only caches the listed static public files.
-
-A clean commit build includes a source archive and puts its exact revision in `dist/release.json`. In a release build, set `FINDMESTILL_REVISION` to the expected commit. The server serves the built site from the loopback interface, for development or deployment behind a TLS frontend. It also serves locally published card documents beneath `/cards/` or `/contact/`. Use ordinary HTTPS static hosting for either primary or backup.
-
-## Issue, publish and resolve a card
-
-Generate and retain the authority key offline. Publish only the signed JSON produced by `issue`. The example addresses are placeholders for DNS names you control.
+Generate and keep your Ed25519 root key **offline** (never upload `root.pem` to
+a web host). Publish only the signed JSON chain returned by `issue`.
 
 ```sh
 node client.mjs keygen root.pem
+
+# Issue genesis card (revision 1) with a 30-day TTL and an independent backup
 node client.mjs issue root.pem https://studio.example/cards/desk.json 2592000 - \
   https://backup.example/cards/desk.json > initial.json
+
+# Inspect a signed chain
+node client.mjs inspect initial.json
+
+# Sign a domain move (revision 2) and publish moved.json at both the backup and new primary
 node client.mjs issue root.pem https://moved.example/cards/desk.json 2592000 initial.json \
   https://backup.example/cards/desk.json > moved.json
-```
 
-Keep the original card document. For a move, publish `moved.json` to the previously shared backup and new primary. The CLI prints the shareable link on stderr when issuing a card. Use output files distinct from the input file.
+# Generate a crawlable public HTML discovery page (/fms)
+node client.mjs publish-page https://moved.example/fms "$CONTACT_ID" moved.json "Studio Name" > fms.html
 
-```sh
+# Resolve from a share link and refresh against saved pins + backups
 node client.mjs resolve 'https://studio.example/cards/desk.json#fms1-CONTACT_ID' > saved.json
 node client.mjs refresh saved.json > refreshed.json
 ```
 
-The interoperability test uses the Python issuer's published fixtures, an independent Python HTTPS host and a Node reference HTTPS host. To regenerate the public fixture, install `cryptography` in an isolated Python environment and run `python3 test/issue_vectors.py`. Never use the public conformance keys for real identities.
+### Use as a zero-dependency JS/TS library
 
-## Status
+```js
+import { checkContact, parseContactLink, selectCard } from "findmestill";
+import { exportBook, importBook } from "findmestill/contact-book";
+import { publishPage } from "findmestill/publish-page";
+```
 
-This is the discovery slice. Private delivery, storage receipts, reply retrieval, operational credentials, calls and scheduling are under development. The SimpleX and Nostr/Marmot pilot will compare the delivery profiles before one is selected. Freeholder integration proceeds on its own release track.
+Full TypeScript declarations are bundled in [`types/index.d.ts`](types/index.d.ts).
 
-[Apache License 2.0](LICENSE).
+---
 
-### Keep contacts after losing a domain or device
+## Offline recovery & browser verifier
 
-Each person saves the other's signed contact. Publish each card at a primary and
-at least one previously shared backup hosted independently. After a move, put
-the new signed history on the backup and the new primary. The recipient can
-then check for a move even after the old domain expires. If every known host
-is gone, exchange a fresh locator through a surviving channel and check it
-against the saved ID. At least one source of the new signed history must survive.
+- **Offline PWA shell:** Every static asset is pinned with a SHA-256 Subresource
+  Integrity digest in `dist/sw.js`. Evicted assets are re-fetched with
+  `credentials: "omit"`, `redirect: "error"`, and strict SRI verification.
+- **Encrypted Contact Book (`*.fmsbook`):** Export all saved pins encrypted with
+  a fresh 256-bit AES-GCM key and AAD-bound header (`findmestill.contact-book.v1\n`).
+  Store the displayed `fmsbook1-...` recovery code separately from the file.
+  Restore works completely offline on any trusted origin; existing local pins
+  take precedence.
+- **Search-guided recovery:** Publish an optional `/fms` HTML page containing
+  your stable ID and signed card link so peers who lose every saved host can
+  still discover and cryptographically verify a new location.
+- **End-to-end two-person browser drill:** Build `dist` and run
+  `node checks/discovery-recovery-browser.mjs` (with local Playwright + Chrome;
+  set `FMS_PLAYWRIGHT_MODULE` if Playwright lives outside this checkout).
 
-Use **Back up or restore contacts** on each device before losing access to the
-app origin. Download the encrypted file and store its separately displayed
-random recovery code somewhere you can access later. Restore both in the
-trusted app on another origin or device, including offline once the public
-shell is installed. Existing local pins take precedence on restore. The book
-contains only saved public signed contact records. Keep issuer keys and any
-private messaging recovery material separately. The offline issuer root is
-needed to sign a move. A copied contact book cannot sign one.
+## Architecture & release verification
 
-[Contact book format and security review](public/spec/contact-book-v1.md)
+- A clean `npm run build` embeds the exact Git commit SHA in `dist/release.json`
+  and packages a reproducible source archive at `dist/source.tar.gz`. Set
+  `FINDMESTILL_REVISION=<sha>` in CI/release builds to fail closed on any dirty
+  tree or revision mismatch.
+- `server.mjs` listens on `127.0.0.1:${PORT:-8080}` by default (for deployment
+  behind a TLS reverse proxy), serves only an explicit static allowlist plus
+  `/fms`, `/fms/card.json`, `/cards/*.json`, `/contact/*.json`, and `/healthz`,
+  enforces `realpath` symlink containment, and sets strict security headers
+  (`CSP`, `X-Frame-Options: DENY`, `COOP`, `CORP`, `Permissions-Policy`) with
+  bounded HTTP DoS timeouts.
 
-[Publish a searchable contact page](public/spec/searchable-page.md)
+## Security & status
 
-To repeat the two-person recovery exercise, build the site and run
-`node checks/discovery-recovery-browser.mjs` with local Playwright and its
-Chrome channel. `FMS_PLAYWRIGHT_MODULE` can point to an existing Playwright
-installation. The check uses disposable profiles and synthetic .test contacts.
+This release covers the stable **Discovery v0.1** profile (signed contact cards,
+backup-assisted moves, encrypted offline contact books, and searchable discovery
+pages). Private message delivery, storage receipts, reply retrieval, calls, and
+scheduling evolve in separate profiles informed by the SimpleX and Nostr/Marmot
+transport pilots (`docs/transport-pilot.md`).
+
+See [`SECURITY.md`](SECURITY.md) for the vulnerability disclosure policy and
+threat model, [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution guidelines,
+and [`CHANGELOG.md`](CHANGELOG.md) for release history.
+
+## Licensing & authorship
+
+Authored and maintained by **Tony Aly** ([tonyaly.com](https://tonyaly.com))
+under the **Apache-2.0** license ([`LICENSE`](LICENSE)).
