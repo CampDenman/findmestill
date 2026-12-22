@@ -1,13 +1,68 @@
 {
   "name": "findmestill",
-  "version": "0.1.0",
-  "private": true,
+  "version": "1.0.0",
+  "description": "Open protocol, zero-dependency verifier, CLI, and reference site for portable cryptographically signed contact addresses (Discovery v0.1).",
+  "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "findmestill": "./client.mjs"
+  },
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./public/discovery.mjs"
+    },
+    "./discovery": {
+      "types": "./types/discovery.d.ts",
+      "default": "./public/discovery.mjs"
+    },
+    "./contact-book": {
+      "types": "./types/contact-book.d.ts",
+      "default": "./public/contact-book.mjs"
+    },
+    "./publish-page": {
+      "types": "./types/publish-page.d.ts",
+      "default": "./public/publish-page.mjs"
+    },
+    "./server": {
+      "types": "./types/server.d.ts",
+      "default": "./server.mjs"
+    }
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "client.mjs",
+    "server.mjs",
+    "service-worker.js",
+    "public/",
+    "types/"
+  ],
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs dist",
     "test": "node --test --test-isolation=none"
   },
-  "license": "Apache-2.0"
+  "keywords": [
+    "findmestill",
+    "portable-identity",
+    "contact-discovery",
+    "ed25519",
+    "jws",
+    "freeholder"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CampDenman/findmestill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CampDenman/findmestill/issues"
+  },
+  "homepage": "https://findmestill.org"
 }

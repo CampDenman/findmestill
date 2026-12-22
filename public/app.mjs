@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { checkContact, selectCard, validateContactId, validateLocator, verifyCard } from "./discovery.mjs";
-
+import { checkContact, parseContactLink, selectCard, validateLocator, verifyCard } from "./discovery.mjs";
 import { exportBook, importBook, maxBookBytes } from "./contact-book.mjs";
 
 const form = document.querySelector("#resolve");
@@ -36,7 +35,9 @@ async function act(button, run, busy = "Checking signatures…") {
     const message = await run();
     if (sequence === actionSequence) status.textContent = message;
   } catch (error) {
-    if (sequence === actionSequence) status.textContent = errors[error.code] ?? "The verifier could not finish. Check the link or browser storage and try again.";
+    if (sequence === actionSequence) {
+      status.textContent = errors[error.code] ?? "The verifier could not finish. Check the link or browser storage and try again.";
+    }
   } finally {
     button.disabled = false;
   }
@@ -53,10 +54,21 @@ async function saveContact(id, locator) {
   });
 }
 
+async function removeContact(id) {
+  if (!navigator.locks) throw Object.assign(new Error(), { code: "unsupported" });
+  await navigator.locks.request(prefix + id, () => {
+    localStorage.removeItem(prefix + id);
+  });
+  await render();
+  return `Removed saved contact ${id} from this browser.`;
+}
+
 async function verifyAndDisplay(id, locator) {
   const { card, confirmed } = await saveContact(id, locator);
   await render();
-  if (!confirmed) return `Kept saved revision ${card.revision}. No host confirmed this revision. You can retry or paste a new introduction for this contact.`;
+  if (!confirmed) {
+    return `Kept saved revision ${card.revision}. No host confirmed this revision. You can retry or paste a new introduction for this contact.`;
+  }
   return `Verified revision ${card.revision} at ${card.primary}`;
 }
 
@@ -72,6 +84,16 @@ async function render() {
     try {
       card = await verifyCard(localStorage.getItem(prefix + id), id);
     } catch {
+      const broken = document.createElement("li");
+      const note = document.createElement("p");
+      note.textContent = `Unreadable saved entry (${id}). Remove it or re-verify from a trusted introduction.`;
+      const removeBroken = document.createElement("button");
+      removeBroken.type = "button";
+      removeBroken.className = "secondary";
+      removeBroken.textContent = "Remove";
+      removeBroken.addEventListener("click", () => act(removeBroken, () => removeContact(id), "Removing unreadable entry…"));
+      broken.append(note, removeBroken);
+      items.push(broken);
       continue;
     }
     const item = document.createElement("li");
@@ -87,13 +109,24 @@ async function render() {
       time.textContent = date.toLocaleString();
       expiry.append(" ", time);
     }
+    const controls = document.createElement("div");
+    controls.className = "actions";
     const refresh = document.createElement("button");
     refresh.type = "button";
     refresh.className = "secondary";
     refresh.textContent = "Check for a move";
     refresh.addEventListener("click", () => act(refresh, () => verifyAndDisplay(id)));
     refresh.disabled = !navigator.onLine;
-    item.append(detail, expiry, refresh);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      if (typeof globalThis.confirm === "function" && !globalThis.confirm(`Remove ${id} from this browser?`)) return;
+      act(remove, () => removeContact(id), "Removing saved contact…");
+    });
+    controls.append(refresh, remove);
+    item.append(detail, expiry, controls);
     if (!expired) {
       const share = document.createElement("details");
       const summary = document.createElement("summary");
@@ -113,7 +146,11 @@ async function render() {
     hint.textContent = "Choosing a search engine shares this public ID with it. Copy the contact link from a result, then verify it here.";
     const engines = document.createElement("div");
     engines.className = "actions";
-    for (const [name, base] of [["Google", "https://www.google.com/search"], ["Bing", "https://www.bing.com/search"], ["DuckDuckGo", "https://duckduckgo.com/"]]) {
+    for (const [name, base] of [
+      ["Google", "https://www.google.com/search"],
+      ["Bing", "https://www.bing.com/search"],
+      ["DuckDuckGo", "https://duckduckgo.com/"],
+    ]) {
       const url = new URL(base);
       url.searchParams.set("q", '"' + id + '"');
       const link = document.createElement("a");
@@ -141,7 +178,9 @@ async function render() {
       act(check, async () => {
         const candidate = input.value.trim();
         const locator = validateLocator(candidate.split("#")[0]);
-        if (candidate.includes("#") && contactLink(candidate).id !== id) return "This link names a different contact. Your saved contact was kept.";
+        if (candidate.includes("#") && parseContactLink(candidate).id !== id) {
+          return "This link names a different contact. Your saved contact was kept.";
+        }
         return verifyAndDisplay(id, locator);
       });
     };
@@ -152,16 +191,10 @@ async function render() {
   if (request === renderSequence) list.replaceChildren(...items);
 }
 
-function contactLink(value) {
-  const [locator, fragment, extra] = value.trim().split("#");
-  const id = validateContactId(extra === undefined ? fragment : undefined);
-  return { id, locator: validateLocator(locator) };
-}
-
 form.addEventListener("submit", event => {
   event.preventDefault();
   act(submit, () => {
-    const { id, locator } = contactLink(contact.value);
+    const { id, locator } = parseContactLink(contact.value);
     return verifyAndDisplay(id, locator);
   });
 });
@@ -187,17 +220,19 @@ window.addEventListener("online", async () => {
   refreshing = true;
   const sequence = actionSequence;
   try {
-    let errors = 0;
+    let errorCount = 0;
     for (const id of savedIds()) {
       if (!navigator.onLine) break;
       try {
-        if (!(await saveContact(id)).confirmed) errors += 1;
+        if (!(await saveContact(id)).confirmed) errorCount += 1;
       } catch {
-        errors += 1;
+        errorCount += 1;
       }
     }
     await render();
-    if (sequence === actionSequence && errors && navigator.onLine) status.textContent = "Some saved contacts need attention. Check for a move to see details.";
+    if (sequence === actionSequence && errorCount && navigator.onLine) {
+      status.textContent = "Some saved contacts need attention. Check for a move to see details.";
+    }
   } finally {
     refreshing = false;
   }
@@ -207,7 +242,7 @@ syncConnection();
 if (location.hash.startsWith("#contact=")) {
   try {
     const value = decodeURIComponent(location.hash.slice(9));
-    contactLink(value);
+    parseContactLink(value);
     contact.value = value;
     contact.focus();
   } catch {
@@ -231,7 +266,7 @@ qr.addEventListener("change", () => {
     try {
       const codes = await new BarcodeDetector({ formats: ["qr_code"] }).detect(bitmap);
       if (codes.length !== 1) throw Object.assign(new Error(), { code: "unreadable_qr" });
-      contactLink(codes[0].rawValue);
+      parseContactLink(codes[0].rawValue);
       contact.value = codes[0].rawValue;
       contact.focus();
       return "Contact link read. Verify it when you’re ready.";
@@ -273,6 +308,7 @@ const book = document.querySelector("#book");
 const exportButton = document.querySelector("#export-book");
 const exportCode = document.querySelector("#export-code");
 const bookCode = document.querySelector("#book-code");
+const copyCode = document.querySelector("#copy-code");
 const restoreForm = document.querySelector("#restore-book");
 const recoveryCode = document.querySelector("#recovery-code");
 const bookFile = document.querySelector("#book-file");
@@ -284,12 +320,39 @@ function hideCode() {
 
 bookCode.onfocus = () => bookCode.select();
 document.querySelector("#hide-code").onclick = hideCode;
+if (copyCode) {
+  copyCode.onclick = async () => {
+    if (!bookCode.value) return;
+    try {
+      if (typeof navigator.clipboard?.writeText !== "function") throw new Error("clipboard_unavailable");
+      await navigator.clipboard.writeText(bookCode.value);
+      status.textContent = "Recovery code copied. Store it separately from the backup file.";
+    } catch {
+      bookCode.select();
+      status.textContent = "Select and copy the recovery code above.";
+    }
+  };
+}
 book.addEventListener("toggle", () => { if (!book.open) hideCode(); });
-window.addEventListener("pagehide", () => { hideCode(); restoreForm.reset(); });
+window.addEventListener("pagehide", () => {
+  hideCode();
+  bookFile.value = "";
+  restoreForm.reset();
+});
 
 exportButton.onclick = () => act(exportButton, async () => {
   hideCode();
-  const records = savedIds().map(id => [id, localStorage.getItem(prefix + id)]);
+  const records = [];
+  let skipped = 0;
+  for (const id of savedIds()) {
+    const jws = localStorage.getItem(prefix + id);
+    try {
+      await verifyCard(jws, id);
+      records.push([id, jws]);
+    } catch {
+      skipped += 1;
+    }
+  }
   if (!records.length) return "Save a verified contact before creating a backup.";
   const { file, code } = await exportBook(records);
   const url = URL.createObjectURL(new Blob([file], { type: "application/octet-stream" }));
@@ -301,7 +364,9 @@ exportButton.onclick = () => act(exportButton, async () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
   bookCode.focus();
-  return "Contact book prepared. Save this download’s recovery code separately.";
+  return skipped
+    ? `Contact book prepared (${records.length} verified; ${skipped} unreadable skipped). Save this download’s recovery code separately.`
+    : "Contact book prepared. Save this download’s recovery code separately.";
 }, "Encrypting contact book…");
 
 restoreForm.onsubmit = event => {
