@@ -10,8 +10,9 @@ import { pathToFileURL } from "node:url";
 
 const staticFiles = new Set([
   "/index.html", "/style.css", "/app.mjs", "/discovery.mjs", "/contact-book.mjs",
-  "/publish-page.mjs", "/publisher-ui.mjs", "/release.json",
-  "/spec/discovery-v0.1.md", "/spec/contact-book-v1.md", "/spec/searchable-page.md",
+  "/desk-authority.mjs", "/publish-page.mjs", "/publisher-ui.mjs", "/release.json",
+  "/spec/discovery-v0.1.md", "/spec/delivery-v0.1.md", "/spec/authority-chain-v0.1.md",
+  "/spec/contact-book-v1.md", "/spec/searchable-page.md",
   "/fixtures/discovery-v0.1.json", "/fixtures/contact-book-v1.json",
   "/fixtures/discovery-predecessor-v0.1.json", "/source.tar.gz", "/LICENSE",
   "/robots.txt", "/sitemap.xml", "/interop.json", "/sw.js", "/manifest.webmanifest",

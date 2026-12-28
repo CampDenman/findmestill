@@ -20,6 +20,7 @@ test("every package.json subpath runtime export matches its .d.ts declarations e
     ".": declaredValueExports(discoveryDts),
     "./discovery": declaredValueExports(discoveryDts),
     "./contact-book": declaredValueExports(await readFile(new URL("../types/contact-book.d.ts", import.meta.url), "utf8")),
+    "./desk-authority": declaredValueExports(await readFile(new URL("../types/desk-authority.d.ts", import.meta.url), "utf8")),
     "./publish-page": declaredValueExports(await readFile(new URL("../types/publish-page.d.ts", import.meta.url), "utf8")),
     "./server": declaredValueExports(await readFile(new URL("../types/server.d.ts", import.meta.url), "utf8")),
   };
@@ -37,4 +38,5 @@ test("every package.json subpath runtime export matches its .d.ts declarations e
   assert.equal("createSite" in root, false);
   assert.equal(discoveryDts.includes("node:http"), false);
   assert.equal((await readFile(new URL("../types/contact-book.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
+  assert.equal((await readFile(new URL("../types/desk-authority.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
 });

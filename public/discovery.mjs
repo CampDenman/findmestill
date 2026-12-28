@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// FindMeStill Discovery v0.1 — portable, cryptographically signed contact addresses.
+// FindMeStill Discovery v0.1: portable, cryptographically signed contact addresses.
 // Zero runtime dependencies; works identically in browsers and Node.js 24+ via Web Crypto.
 
 export const profile = "findmestill-card-v0.1";

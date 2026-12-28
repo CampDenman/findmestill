@@ -24,6 +24,10 @@
       "types": "./types/contact-book.d.ts",
       "default": "./public/contact-book.mjs"
     },
+    "./desk-authority": {
+      "types": "./types/desk-authority.d.ts",
+      "default": "./public/desk-authority.mjs"
+    },
     "./publish-page": {
       "types": "./types/publish-page.d.ts",
       "default": "./public/publish-page.mjs"

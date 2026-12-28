@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// FindMeStill Contact Book v1 — authenticated AES-256-GCM offline contact backup.
+// FindMeStill Contact Book v1: authenticated AES-256-GCM offline contact backup.
 
 import { encodeBase64Url, maxRecords, verifyCard } from "./discovery.mjs";
 
