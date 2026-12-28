@@ -9,9 +9,11 @@ import { extname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const staticFiles = new Set([
-  "/index.html", "/style.css", "/app.mjs", "/discovery.mjs", "/contact-book.mjs",
-  "/desk-authority.mjs", "/publish-page.mjs", "/publisher-ui.mjs", "/release.json",
-  "/spec/discovery-v0.1.md", "/spec/delivery-v0.1.md", "/spec/authority-chain-v0.1.md",
+  "/index.html", "/style.css", "/app.mjs", "/discovery.mjs", "/discovery-v1.1.mjs",
+  "/contact-book.mjs", "/recovery-vault.mjs", "/desk-authority.mjs", "/keygen-ui.mjs",
+  "/publish-page.mjs", "/publisher-ui.mjs", "/release.json",
+  "/spec/discovery-v0.1.md", "/spec/discovery-v1.1.md", "/spec/delivery-v0.1.md",
+  "/spec/authority-chain-v0.1.md", "/spec/recovery-vault-v1.md", "/spec/calls-and-ohttp-v0.1.md",
   "/spec/contact-book-v1.md", "/spec/searchable-page.md",
   "/fixtures/discovery-v0.1.json", "/fixtures/contact-book-v1.json",
   "/fixtures/discovery-predecessor-v0.1.json", "/source.tar.gz", "/LICENSE",

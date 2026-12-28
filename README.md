@@ -13,8 +13,11 @@ detect signed forks against saved pins, and never require a central directory.
 - **Live reference verifier:** [findmestill.com](https://findmestill.com)
 - **Specifications:**
   - [Discovery v0.1](public/spec/discovery-v0.1.md)
+  - [Discovery v1.1 (Delegated Operational Keys & Unbounded Sequences)](public/spec/discovery-v1.1.md)
   - [Delivery Profile v0.1 (HTTPS Mailboxes + MLS)](public/spec/delivery-v0.1.md)
   - [Desk Device Authority Chain v0.1](public/spec/authority-chain-v0.1.md)
+  - [Encrypted Recovery Vault v1 (Passkey PRF + Recovery Code)](public/spec/recovery-vault-v1.md)
+  - [Private Calls, OHTTP & Post-Quantum Profile v0.1](public/spec/calls-and-ohttp-v0.1.md)
   - [Encrypted Contact Book v1](public/spec/contact-book-v1.md)
   - [Searchable Contact Page](public/spec/searchable-page.md)
 - **Conformance vectors:** [discovery-v0.1.json](public/fixtures/discovery-v0.1.json) · [discovery-predecessor-v0.1.json](public/fixtures/discovery-predecessor-v0.1.json) · [contact-book-v1.json](public/fixtures/contact-book-v1.json) · [interop.json](public/interop.json)
@@ -71,7 +74,9 @@ node client.mjs refresh saved.json > refreshed.json
 
 ```js
 import { checkContact, parseContactLink, selectCard } from "findmestill";
+import { selectDiscoveryV11, signGovernanceEvent, signLocatorRecord } from "findmestill/discovery-v1.1";
 import { exportBook, importBook } from "findmestill/contact-book";
+import { exportRecoveryVault, importRecoveryVault } from "findmestill/recovery-vault";
 import { signDeskDeviceAuthorization, verifyDeskDeviceAuthorization } from "findmestill/desk-authority";
 import { publishPage } from "findmestill/publish-page";
 ```
