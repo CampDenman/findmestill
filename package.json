@@ -20,9 +20,17 @@
       "types": "./types/discovery.d.ts",
       "default": "./public/discovery.mjs"
     },
+    "./discovery-v1.1": {
+      "types": "./types/discovery-v1.1.d.ts",
+      "default": "./public/discovery-v1.1.mjs"
+    },
     "./contact-book": {
       "types": "./types/contact-book.d.ts",
       "default": "./public/contact-book.mjs"
+    },
+    "./recovery-vault": {
+      "types": "./types/recovery-vault.d.ts",
+      "default": "./public/recovery-vault.mjs"
     },
     "./desk-authority": {
       "types": "./types/desk-authority.d.ts",

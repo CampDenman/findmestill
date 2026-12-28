@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/style.css">
   <title>FindMeStill: Portable contact addresses</title>
   <script type="module" src="/publisher-ui.mjs"></script>
+  <script type="module" src="/keygen-ui.mjs"></script>
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
@@ -57,6 +58,29 @@
         <button class="secondary install" id="install" type="button" hidden>Install FindMeStill</button>
         <p id="status" role="status" aria-live="polite"></p>
         <ul id="saved" aria-label="Saved contacts"></ul>
+        <details id="create-identity">
+          <summary>Create a FindMeStill identity in this browser</summary>
+          <p>Generate an Ed25519 root key locally in this browser tab (never sent to any server) and download your offline root PEM plus a 366-day signed card for Discovery v0.1 and v1.1.</p>
+          <form id="keygen-form">
+            <label for="keygen-primary">Primary card URL (use {id} to insert your generated Contact ID)</label>
+            <input id="keygen-primary" type="url" required maxlength="768" value="https://your-domain.example/api/findmestill/discovery/{id}">
+            <label for="keygen-backup">Independent backup URL (optional)</label>
+            <input id="keygen-backup" type="url" maxlength="768" placeholder="https://backup.example/cards/{id}.json">
+            <button type="submit" class="secondary">Generate identity locally</button>
+          </form>
+          <p id="keygen-status" role="status" aria-live="polite"></p>
+          <div id="keygen-output" hidden>
+            <label for="keygen-id">Your permanent Contact ID</label>
+            <input id="keygen-id" readonly autocomplete="off" spellcheck="false">
+            <label for="keygen-chain">Signed Discovery v0.1 genesis chain (366-day TTL)</label>
+            <textarea id="keygen-chain" readonly rows="4"></textarea>
+            <div class="actions">
+              <button id="keygen-download-root" type="button" class="secondary">Download offline root PEM</button>
+              <button id="keygen-download-chain" type="button" class="secondary">Download v0.1 card JSON</button>
+              <button id="keygen-download-v11" type="button" class="secondary">Download v1.1 bundle JSON</button>
+            </div>
+          </div>
+        </details>
         <details id="publish">
           <summary>Make my contact searchable</summary>
           <p>Prepare a public block for your own website. Anyone who finds it can connect this name, ID and address.</p>
@@ -104,9 +128,12 @@
         <p>Implement your own client or serve a card on your own host. The reference code is available under Apache 2.0.</p>
       </div>
       <ul>
-        <li><a href="/spec/discovery-v0.1.md">Discovery specification</a></li>
+        <li><a href="/spec/discovery-v0.1.md">Discovery v0.1 specification</a></li>
+        <li><a href="/spec/discovery-v1.1.md">Discovery v1.1 (delegated keys &amp; unbounded sequences)</a></li>
         <li><a href="/spec/delivery-v0.1.md">Private delivery profile (HTTPS mailboxes + MLS)</a></li>
         <li><a href="/spec/authority-chain-v0.1.md">Desk device authority chain</a></li>
+        <li><a href="/spec/recovery-vault-v1.md">Encrypted Recovery Vault v1 (Passkey PRF + code)</a></li>
+        <li><a href="/spec/calls-and-ohttp-v0.1.md">Private calls, OHTTP &amp; post-quantum profile</a></li>
         <li><a href="/fixtures/discovery-v0.1.json">Signed test vectors</a></li>
         <li><a href="/spec/contact-book-v1.md">Contact book recovery and security</a></li>
         <li><a href="/spec/searchable-page.md">Publish a searchable contact page</a></li>
