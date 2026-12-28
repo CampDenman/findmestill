@@ -81,9 +81,10 @@ jobs:
             for (const required of [
               "LICENSE", "README.md", "SECURITY.md", "CHANGELOG.md",
               "client.mjs", "server.mjs", "service-worker.js",
-              "public/discovery.mjs", "public/contact-book.mjs", "public/publish-page.mjs",
+              "public/discovery.mjs", "public/contact-book.mjs", "public/desk-authority.mjs", "public/publish-page.mjs",
+              "public/spec/delivery-v0.1.md", "public/spec/authority-chain-v0.1.md",
               "types/index.d.ts", "types/discovery.d.ts", "types/contact-book.d.ts",
-              "types/publish-page.d.ts", "types/server.d.ts",
+              "types/desk-authority.d.ts", "types/publish-page.d.ts", "types/server.d.ts",
             ]) {
               if (!files.has(required)) throw new Error(`Missing required package file: ${required}`);
             }

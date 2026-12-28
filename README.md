@@ -5,7 +5,7 @@
 Save a contact once and keep them even if they lose their domain, switch hosting
 providers, or replace their device. A FindMeStill contact ID (`fms1-...`) is
 derived directly from an offline Ed25519 root key (RFC 7638 JWK thumbprint). The
-owner publishes signed revisions — including domain moves — to their primary
+owner publishes signed revisions (including domain moves) to their primary
 host and up to two independent backups. Verifiers enforce monotonic chains,
 detect signed forks against saved pins, and never require a central directory.
 
@@ -13,6 +13,8 @@ detect signed forks against saved pins, and never require a central directory.
 - **Live reference verifier:** [findmestill.com](https://findmestill.com)
 - **Specifications:**
   - [Discovery v0.1](public/spec/discovery-v0.1.md)
+  - [Delivery Profile v0.1 (HTTPS Mailboxes + MLS)](public/spec/delivery-v0.1.md)
+  - [Desk Device Authority Chain v0.1](public/spec/authority-chain-v0.1.md)
   - [Encrypted Contact Book v1](public/spec/contact-book-v1.md)
   - [Searchable Contact Page](public/spec/searchable-page.md)
 - **Conformance vectors:** [discovery-v0.1.json](public/fixtures/discovery-v0.1.json) · [discovery-predecessor-v0.1.json](public/fixtures/discovery-predecessor-v0.1.json) · [contact-book-v1.json](public/fixtures/contact-book-v1.json) · [interop.json](public/interop.json)
@@ -46,15 +48,15 @@ a web host). Publish only the signed JSON chain returned by `issue`.
 ```sh
 node client.mjs keygen root.pem
 
-# Issue genesis card (revision 1) with a 30-day TTL and an independent backup
-node client.mjs issue root.pem https://studio.example/cards/desk.json 2592000 - \
+# Issue genesis card (revision 1) with a 366-day TTL and an independent backup
+node client.mjs issue root.pem https://studio.example/cards/desk.json 31622400 - \
   https://backup.example/cards/desk.json > initial.json
 
 # Inspect a signed chain
 node client.mjs inspect initial.json
 
 # Sign a domain move (revision 2) and publish moved.json at both the backup and new primary
-node client.mjs issue root.pem https://moved.example/cards/desk.json 2592000 initial.json \
+node client.mjs issue root.pem https://moved.example/cards/desk.json 31622400 initial.json \
   https://backup.example/cards/desk.json > moved.json
 
 # Generate a crawlable public HTML discovery page (/fms)
@@ -70,6 +72,7 @@ node client.mjs refresh saved.json > refreshed.json
 ```js
 import { checkContact, parseContactLink, selectCard } from "findmestill";
 import { exportBook, importBook } from "findmestill/contact-book";
+import { signDeskDeviceAuthorization, verifyDeskDeviceAuthorization } from "findmestill/desk-authority";
 import { publishPage } from "findmestill/publish-page";
 ```
 

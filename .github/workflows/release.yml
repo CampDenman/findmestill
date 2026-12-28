@@ -74,3 +74,27 @@ jobs:
             release-assets/* \
             --title "FindMeStill ${GITHUB_REF_NAME}" \
             --generate-notes
+      - name: Publish or stage package on npm (OIDC Trusted Publishing)
+        if: vars.NPM_PUBLISH_MODE == 'publish' || vars.NPM_PUBLISH_MODE == 'stage'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_PUBLISH_MODE: ${{ vars.NPM_PUBLISH_MODE }}
+        run: |
+          set -euo pipefail
+          npm install --global npm@12.2.0 --ignore-scripts
+          case "$NPM_PUBLISH_MODE" in
+            publish) publisher=(npm publish) ;;
+            stage) publisher=(npm stage publish) ;;
+            *) echo "NPM_PUBLISH_MODE must be publish or stage." >&2; exit 1 ;;
+          esac
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/findmestill-publisher.npmrc"
+          trap 'rm -f -- "$NPM_CONFIG_USERCONFIG"' EXIT
+          umask 077
+          : > "$NPM_CONFIG_USERCONFIG"
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          fi
+          version=$(node -p 'require("./package.json").version')
+          npm_tag=latest
+          if [[ "$version" == *-* ]]; then npm_tag=next; fi
+          "${publisher[@]}" "release-assets/findmestill-${version}.tgz" --access public --provenance --tag "$npm_tag"
