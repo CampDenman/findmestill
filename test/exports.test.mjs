@@ -23,6 +23,8 @@ test("every package.json subpath runtime export matches its .d.ts declarations e
     "./contact-book": declaredValueExports(await readFile(new URL("../types/contact-book.d.ts", import.meta.url), "utf8")),
     "./recovery-vault": declaredValueExports(await readFile(new URL("../types/recovery-vault.d.ts", import.meta.url), "utf8")),
     "./desk-authority": declaredValueExports(await readFile(new URL("../types/desk-authority.d.ts", import.meta.url), "utf8")),
+    "./calls-e2ee": declaredValueExports(await readFile(new URL("../types/calls-e2ee.d.ts", import.meta.url), "utf8")),
+    "./ohttp": declaredValueExports(await readFile(new URL("../types/ohttp.d.ts", import.meta.url), "utf8")),
     "./publish-page": declaredValueExports(await readFile(new URL("../types/publish-page.d.ts", import.meta.url), "utf8")),
     "./server": declaredValueExports(await readFile(new URL("../types/server.d.ts", import.meta.url), "utf8")),
   };
@@ -43,4 +45,6 @@ test("every package.json subpath runtime export matches its .d.ts declarations e
   assert.equal((await readFile(new URL("../types/desk-authority.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
   assert.equal((await readFile(new URL("../types/discovery-v1.1.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
   assert.equal((await readFile(new URL("../types/recovery-vault.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
+  assert.equal((await readFile(new URL("../types/calls-e2ee.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
+  assert.equal((await readFile(new URL("../types/ohttp.d.ts", import.meta.url), "utf8")).includes("node:http"), false);
 });

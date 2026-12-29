@@ -82,11 +82,11 @@ jobs:
               "LICENSE", "README.md", "SECURITY.md", "CHANGELOG.md",
               "client.mjs", "server.mjs", "service-worker.js",
               "public/discovery.mjs", "public/discovery-v1.1.mjs", "public/contact-book.mjs",
-              "public/recovery-vault.mjs", "public/desk-authority.mjs", "public/keygen-ui.mjs", "public/publish-page.mjs",
+              "public/recovery-vault.mjs", "public/desk-authority.mjs", "public/calls-e2ee.mjs", "public/ohttp.mjs", "public/keygen-ui.mjs", "public/publish-page.mjs",
               "public/spec/discovery-v1.1.md", "public/spec/delivery-v0.1.md", "public/spec/authority-chain-v0.1.md",
               "public/spec/recovery-vault-v1.md", "public/spec/calls-and-ohttp-v0.1.md",
               "types/index.d.ts", "types/discovery.d.ts", "types/discovery-v1.1.d.ts", "types/contact-book.d.ts",
-              "types/recovery-vault.d.ts", "types/desk-authority.d.ts", "types/publish-page.d.ts", "types/server.d.ts",
+              "types/recovery-vault.d.ts", "types/desk-authority.d.ts", "types/calls-e2ee.d.ts", "types/ohttp.d.ts", "types/publish-page.d.ts", "types/server.d.ts",
             ]) {
               if (!files.has(required)) throw new Error(`Missing required package file: ${required}`);
             }
