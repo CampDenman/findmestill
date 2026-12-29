@@ -36,6 +36,14 @@
       "types": "./types/desk-authority.d.ts",
       "default": "./public/desk-authority.mjs"
     },
+    "./calls-e2ee": {
+      "types": "./types/calls-e2ee.d.ts",
+      "default": "./public/calls-e2ee.mjs"
+    },
+    "./ohttp": {
+      "types": "./types/ohttp.d.ts",
+      "default": "./public/ohttp.mjs"
+    },
     "./publish-page": {
       "types": "./types/publish-page.d.ts",
       "default": "./public/publish-page.mjs"

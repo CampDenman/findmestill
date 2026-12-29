@@ -18,7 +18,7 @@ await writeFile("dist/release.json", JSON.stringify({ revision: clean ? revision
 
 const shellFiles = [
   "/index.html", "/style.css", "/app.mjs", "/discovery.mjs", "/discovery-v1.1.mjs", "/contact-book.mjs",
-  "/recovery-vault.mjs", "/desk-authority.mjs", "/keygen-ui.mjs", "/publish-page.mjs", "/publisher-ui.mjs",
+  "/recovery-vault.mjs", "/desk-authority.mjs", "/calls-e2ee.mjs", "/ohttp.mjs", "/keygen-ui.mjs", "/publish-page.mjs", "/publisher-ui.mjs",
   "/manifest.webmanifest", "/icons/findmestill-192.png", "/icons/findmestill-512.png",
   "/fixtures/discovery-v0.1.json",
 ];
